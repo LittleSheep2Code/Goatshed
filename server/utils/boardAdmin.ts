@@ -36,7 +36,7 @@ export interface BoardWidgetManifest {
   allow_multiple?: boolean;
 }
 
-/** Target user's Solian token for Passport self-board APIs. */
+/** Target user's Solian token for Stargate self-board APIs. */
 export async function getTargetUserBoardAccess(targetUserId: string) {
   const token = await getUserSolarToken(targetUserId);
   if (!token) {
@@ -49,7 +49,7 @@ export async function getTargetUserBoardAccess(targetUserId: string) {
 }
 
 export function selfBoardUrl(apiBaseUrl: string): string {
-  return `${apiBaseUrl}/passport/accounts/me/board`;
+  return `${apiBaseUrl}/stargate/accounts/me/board`;
 }
 
 /** Goatshed app secret for Develop private board APIs. */
