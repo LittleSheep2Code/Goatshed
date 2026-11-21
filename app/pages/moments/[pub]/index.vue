@@ -88,7 +88,7 @@
                       :time="moment.time"
                       :published-at="moment.publishedAt"
                       :transition-name="`moment-img-${moment.post.id}`"
-                      :rendered-body="renderedBody(moment.post.id)"
+                      :rendered-body="renderedBody(moment.post)"
                     />
                   </div>
 
@@ -137,7 +137,6 @@ import {
 } from "~/constants/publishers";
 import type { Post, PostListResponse } from "~/types/post";
 import type { Publisher } from "~/types/publisher";
-import { renderMarkdown, withSoftBreaks } from "~/utils/markdown";
 import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
 
 /*
@@ -212,9 +211,6 @@ const offset = ref(0);
 const loading = ref(true);
 const loadingMore = ref(false);
 const error = ref<string | null>(null);
-const renderedMoments = ref<
-  Record<string, { description: string; content: string }>
->({});
 
 const hasMore = computed(() => moments.value.length < total.value);
 
@@ -351,10 +347,8 @@ function mediaRatio(moment: TimelineMoment) {
     : "16 / 9";
 }
 
-function renderedBody(postId: string) {
-  const entry = renderedMoments.value[postId];
-  if (!entry) return "";
-  return entry.description || entry.content || "";
+function renderedBody(post: Post) {
+  return post.renderedDescription || post.renderedContent || "";
 }
 
 function queryParams(nextOffset: number) {
@@ -404,26 +398,6 @@ async function loadMore() {
     loadingMore.value = false;
   }
 }
-
-watch(
-  moments,
-  async (items) => {
-    const next: Record<string, { description: string; content: string }> = {};
-    await Promise.all(
-      items.map(async (post) => {
-        const description = post.description
-          ? await renderMarkdown(withSoftBreaks(post.description))
-          : "";
-        const content = post.content
-          ? await renderMarkdown(withSoftBreaks(post.content))
-          : "";
-        next[post.id] = { description, content };
-      }),
-    );
-    renderedMoments.value = next;
-  },
-  { immediate: true },
-);
 
 async function setPublisher(next: PublisherName) {
   await router.push(`/moments/${next}`);

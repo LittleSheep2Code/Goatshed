@@ -215,7 +215,6 @@
 
 <script setup lang="ts">
 import type { Post } from "~/types/post";
-import { renderMarkdown, withSoftBreaks } from "~/utils/markdown";
 import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
 import { getPostIdentifier } from "~/utils/post";
 import {
@@ -271,8 +270,8 @@ watchEffect(() => {
   }
 });
 
-const renderedContent = ref("");
-const renderedDescription = ref("");
+const renderedContent = computed(() => post.value?.renderedContent ?? "");
+const renderedDescription = computed(() => post.value?.renderedDescription ?? "");
 const carouselIndex = ref(0);
 const swipeTarget = ref<HTMLElement | null>(null);
 
@@ -284,24 +283,6 @@ useSwipe(swipeTarget, {
     if (carouselIndex.value > 0) carouselIndex.value--;
   },
 });
-
-watch(
-  () => post.value,
-  async (p) => {
-    if (p) {
-      renderedContent.value = p.content
-        ? await renderMarkdown(withSoftBreaks(p.content))
-        : "";
-      renderedDescription.value = p.description
-        ? await renderMarkdown(withSoftBreaks(p.description))
-        : "";
-    } else {
-      renderedContent.value = "";
-      renderedDescription.value = "";
-    }
-  },
-  { immediate: true },
-);
 
 // Pinned to `zh-CN`: the default locale differs between the Nitro server and
 // the visitor's browser, which would hydrate a different string than it served.
@@ -370,33 +351,6 @@ const publisherPictureUrl = computed(() =>
   ),
 );
 
-const postOgImage = computed(() => {
-  if (!post.value) return "https://littlesheep.me/og-image.png";
-
-  const pic = post.value.picture;
-  if (pic?.id) {
-    return (
-      pic.url ||
-      `${config.public.apiBaseUrl}/drive/files/${encodeURIComponent(pic.id)}`
-    );
-  }
-  const bg = post.value.background;
-  if (bg?.id) {
-    return (
-      bg.url ||
-      `${config.public.apiBaseUrl}/drive/files/${encodeURIComponent(bg.id)}`
-    );
-  }
-  const attach = post.value.attachments?.[0];
-  if (attach?.id) {
-    return (
-      attach.url ||
-      `${config.public.apiBaseUrl}/drive/files/${encodeURIComponent(attach.id)}`
-    );
-  }
-  return "https://littlesheep.me/og-image.png";
-});
-
 useHead(() => ({
   title: post.value?.title || "动态",
   meta: [
@@ -414,7 +368,6 @@ useHead(() => ({
       property: "og:url",
       content: `https://littlesheep.me/moments/${postIdentifier.value}`,
     },
-    { property: "og:image", content: postOgImage.value },
     {
       property: "article:published_time",
       content: post.value?.publishedAt || post.value?.createdAt,
@@ -431,7 +384,6 @@ useHead(() => ({
       name: "twitter:description",
       content: post.value?.description || "在 Goatshed 查看这条动态。",
     },
-    { name: "twitter:image", content: postOgImage.value },
   ],
   link: [
     {

@@ -28,8 +28,7 @@
         </h1>
 
         <CodeBlock
-          :code="introCode"
-          lang="cpp"
+          :html="introCodeHtml"
           container-class="max-w-xl opacity-75 sm:text-lg"
         />
       </div>
@@ -114,9 +113,13 @@ import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
 
 const config = useRuntimeConfig();
 
-const introCode = `while (活着) {
-  吃饭(); 上学(); 编程(); 睡觉();
-}`;
+/*
+  Pre-highlighted C++ snippet (github-light / github-dark) so the home page
+  never ships `shiki`, Oniguruma WASM, or the 611 KB C++ grammar to the client.
+*/
+const introCodeHtml = `<pre class="shiki shiki-themes github-light github-dark"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">while</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> (活着) {</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">  </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">吃饭</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(); </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">上学</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(); </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">编程</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(); </span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">睡觉</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">();</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">}</span></span></code></pre>`;
 
 const EMPTY_POST_PAGE = () => ({ posts: [] as Post[], total: 0 });
 
@@ -193,6 +196,24 @@ useHead({
     },
     { property: "og:type", content: "website" },
     { property: "og:url", content: "https://littlesheep.me" },
+  ],
+  script: [
+    {
+      type: "application/ld+json",
+      innerHTML: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "Goatshed 山羊寒舍",
+        url: "https://littlesheep.me",
+        description:
+          "Goatshed 山羊寒舍：littlesheep 的博客，写代码、写 Solar Network，也写点日常碎碎念。",
+        author: {
+          "@type": "Person",
+          name: "littlesheep",
+          url: "https://littlesheep.me/about",
+        },
+      }),
+    },
   ],
 });
 

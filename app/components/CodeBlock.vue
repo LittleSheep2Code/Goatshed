@@ -1,37 +1,22 @@
 <template>
   <div class="mockup-code w-full text-base leading-relaxed" :class="containerClass">
-    <Shiki
-      :lang="lang"
-      :highlight-options="highlightOptions"
-      :code="code"
-      as="pre"
-    />
+    <div v-if="html" v-html="html" />
+    <pre v-else class="shiki"><code>{{ code }}</code></pre>
   </div>
 </template>
 
 <script setup lang="ts">
 interface Props {
-  code: string;
-  lang?: string;
-  themes?: {
-    light?: string;
-    dark?: string;
-  };
+  code?: string;
+  html?: string;
   containerClass?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  lang: "plaintext",
-  themes: () => ({
-    light: "github-light",
-    dark: "github-dark",
-  }),
+withDefaults(defineProps<Props>(), {
+  code: "",
+  html: "",
   containerClass: "",
 });
-
-const highlightOptions = computed(() => ({
-  themes: props.themes,
-}));
 </script>
 
 <style scoped>

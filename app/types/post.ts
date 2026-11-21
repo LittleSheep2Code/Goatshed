@@ -1,3 +1,5 @@
+import type { TocItem } from "~/utils/toc";
+
 export interface MediaFile {
   id: string;
   name?: string | null;
@@ -104,6 +106,12 @@ export interface Post {
   publisherCollections?: PostCollection[] | null;
   createdAt: string;
   updatedAt: string;
+  /** Server-rendered HTML for `content` (with Shiki highlighting). */
+  renderedContent?: string;
+  /** Server-rendered HTML for `description` (moments). */
+  renderedDescription?: string;
+  /** Table of contents extracted on the server from `renderedContent`. */
+  toc?: TocItem[];
 }
 
 export interface PostListResponse {

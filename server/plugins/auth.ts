@@ -5,8 +5,29 @@ import { eq } from "drizzle-orm";
 
 const ADMIN_REFRESH_INTERVAL = 60 * 60 * 1000;
 
+const STATIC_PREFIXES = [
+  "/_nuxt/",
+  "/fonts/",
+  "/stickers/",
+  "/__og-image__/",
+  "/favicon",
+  "/apple-touch-icon",
+  "/robots.txt",
+  "/rss.xml",
+  "/sitemap.xml",
+];
+
+function isStaticOrPublicAsset(path: string): boolean {
+  return STATIC_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
 export default defineNitroPlugin(async (nitroApp) => {
   nitroApp.hooks.hook("request", async (event) => {
+    if (isStaticOrPublicAsset(event.path)) {
+      event.context.session = null;
+      return;
+    }
+
     const cookieHeader = getRequestHeader(event, "cookie") || "";
     if (!cookieHeader) {
       event.context.session = null;

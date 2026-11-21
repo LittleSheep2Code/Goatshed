@@ -7,12 +7,18 @@ import {
 } from "~/constants/publishers";
 import { snFetchWithTotal } from "~~/server/utils/sn-api";
 import { getSolarToken } from "~~/server/utils/solarProfile";
+import { renderMarkdown, withSoftBreaks } from "~~/server/utils/markdown";
 
-/**
- * `pub` accepts a comma-separated list. Unknown names are dropped and an empty
- * selection falls back to every publisher the blog knows about, so callers can
- * request "everything" without hardcoding the list.
- */
+const LIST_CACHE_TTL_MS = 60_000;
+const LIST_CACHE_MAX = 100;
+
+interface ListCacheEntry {
+  value: { posts: Post[]; total: number };
+  expiresAt: number;
+}
+
+const publicListCache = new Map<string, ListCacheEntry>();
+
 function parsePublishers(value: unknown): PublisherName[] {
   const raw = Array.isArray(value)
     ? value.join(",")
@@ -37,7 +43,6 @@ export default defineEventHandler(async (event) => {
   const pinned = query.pinned === "true" || query.pinned === "1";
 
   const session = event.context.session;
-  const token = session ? await getSolarToken(session.user.id) : null;
 
   // Upstream gates restricted publishers per account; a mixed selection simply
   // omits them. Only an all-restricted request is turned away up front.
@@ -59,14 +64,57 @@ export default defineEventHandler(async (event) => {
 
   if (pinned) params.set("pinned", "true");
 
+  const cacheKey = params.toString();
+  if (!session) {
+    const cached = publicListCache.get(cacheKey);
+    if (cached && Date.now() <= cached.expiresAt) {
+      return cached.value;
+    }
+    if (cached) publicListCache.delete(cacheKey);
+  }
+
+  const token = session ? await getSolarToken(session.user.id) : null;
+
   const result = await snFetchWithTotal<Post[]>(
     event,
     `/sphere/posts?${params.toString()}`,
     { token: token ?? undefined },
   );
 
-  return {
-    posts: result.data,
+  let posts = result.data;
+
+  // Pre-render moment markdown on the server so the timeline never needs client-side Shiki/markdown-it.
+  if (type === 0 && posts.length > 0) {
+    posts = await Promise.all(
+      posts.map(async (post) => {
+        const [renderedDescription, renderedContent] = await Promise.all([
+          post.description ? renderMarkdown(withSoftBreaks(post.description)) : "",
+          post.content ? renderMarkdown(withSoftBreaks(post.content)) : "",
+        ]);
+        return {
+          ...post,
+          renderedDescription,
+          renderedContent,
+        };
+      }),
+    );
+  }
+
+  const payload = {
+    posts,
     total: result.total,
   };
+
+  if (!session) {
+    if (publicListCache.size >= LIST_CACHE_MAX) {
+      const oldest = publicListCache.keys().next().value;
+      if (oldest !== undefined) publicListCache.delete(oldest);
+    }
+    publicListCache.set(cacheKey, {
+      value: payload,
+      expiresAt: Date.now() + LIST_CACHE_TTL_MS,
+    });
+  }
+
+  return payload;
 });

@@ -7,27 +7,11 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   modules: [
     "@pinia/nuxt",
-    "@nuxt/image",
     "@nuxt/eslint",
     "@nuxt/fonts",
     "nuxt-og-image",
-    "nuxt-shiki",
     "@unlazy/nuxt",
   ],
-  shiki: {
-    dynamic: true,
-    /*
-      Bundled languages are statically imported by the generated `shiki-options`
-      module, so every entry here becomes a client chunk the browser preloads on
-      every page. `CodeBlock` is the only client-side `<Shiki>` consumer and it
-      highlights one `cpp` snippet on the home page, so that is the whole set:
-      the six-language default pulled ~650 KB of grammars for pages that never
-      render code. Post bodies highlight through `utils/markdown.ts`, which loads
-      its grammars on demand and is unaffected by this list.
-    */
-    bundledLangs: ["cpp"],
-    bundledThemes: ["github-light", "github-dark"],
-  },
   experimental: {
     viewTransition: true,
   },
@@ -168,7 +152,16 @@ export default defineNuxtConfig({
           content: "littlesheep, blog, developer, Solar Network",
         },
         { name: "author", content: "littlesheep" },
-        { name: "theme-color", content: "#f0f0f0" },
+        {
+          name: "theme-color",
+          content: "#f0f0f0",
+          media: "(prefers-color-scheme: light)",
+        },
+        {
+          name: "theme-color",
+          content: "#10131a",
+          media: "(prefers-color-scheme: dark)",
+        },
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "Goatshed" },
         {
@@ -179,12 +172,6 @@ export default defineNuxtConfig({
           property: "og:description",
           content: "欢迎来到小羊之家 ( *｀ω´)",
         },
-        /*
-          `og:image` and the Twitter image tags are injected per page by
-          nuxt-og-image; the static default here pointed at a file that never
-          existed.
-        */
-        { property: "og:url", content: "https://littlesheep.me" },
         { property: "og:locale", content: "zh_CN" },
         {
           name: "twitter:title",
@@ -209,7 +196,6 @@ export default defineNuxtConfig({
           sizes: "180x180",
           href: "/apple-touch-icon.png",
         },
-        { rel: "canonical", href: "https://littlesheep.me" },
       ],
     },
   },
@@ -223,7 +209,27 @@ export default defineNuxtConfig({
       lastfmUser: "LittleSheepOvO",
     },
   },
+  routeRules: {
+    "/**": {
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "DENY",
+      },
+    },
+    "/fonts/**": {
+      headers: {
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    },
+    "/stickers/**": {
+      headers: {
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    },
+  },
   nitro: {
+    compressPublicAssets: true,
     storage: {
       data: {
         driver: "fs",

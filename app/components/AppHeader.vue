@@ -18,7 +18,7 @@
           to="/"
           class="btn btn-ghost px-2 text-lg font-extrabold normal-case sm:text-xl"
         >
-          <img :src="BrandingCompact" alt="Goatshed" class="h-8" />
+          <img :src="BrandingCompact" alt="Goatshed" width="128" height="32" class="h-8 w-auto" />
         </NuxtLink>
       </div>
 
@@ -263,11 +263,19 @@ watch(hidden, (isHidden) => {
   if (isHidden) closeMenu();
 });
 
-const { data: avatarData } = await useFetch<{ avatarUrl: string | null }>("/api/sn/avatar", {
-  key: () => `avatar-${auth.user.value?.id ?? "anon"}`,
-  default: () => ({ avatarUrl: null }),
-  headers: import.meta.server ? useRequestHeaders(["cookie"]) : undefined,
-});
+const { data: avatarData } = await useAsyncData<{ avatarUrl: string | null }>(
+  () => `avatar-${auth.user.value?.id ?? "anon"}`,
+  () => {
+    if (!auth.authenticated.value) return Promise.resolve({ avatarUrl: null });
+    return $fetch<{ avatarUrl: string | null }>("/api/sn/avatar", {
+      headers: import.meta.server ? useRequestHeaders(["cookie"]) : undefined,
+    }).catch(() => ({ avatarUrl: null }));
+  },
+  {
+    default: () => ({ avatarUrl: null }),
+    watch: [() => auth.authenticated.value],
+  },
+);
 
 const avatarUrl = computed(() => avatarData.value?.avatarUrl ?? "");
 

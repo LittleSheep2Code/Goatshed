@@ -1,6 +1,8 @@
 import MarkdownIt from "markdown-it";
 import { fromHighlighter } from "@shikijs/markdown-it";
 import { createHighlighter } from "shiki";
+import { withDriveWidth } from "~/utils/media";
+import { extractToc, injectHeadingIds, type TocItem } from "~/utils/toc";
 
 const md = new MarkdownIt({
   html: false,
@@ -11,20 +13,18 @@ const md = new MarkdownIt({
 
 const SOLIAN_FILE_PREFIX = "solian://files/";
 const DRIVE_FILE_PREFIX = "https://api.solian.app/drive/files/";
+const INLINE_IMAGE_WIDTH = 1200;
 
 /** `https://solian.app/posts/<uuid>` — the URL a Solar post is shared as. */
 const SOLIAN_POST_LINK =
   /^https?:\/\/(?:www\.)?solian\.app\/posts\/([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\/?$/i;
 
-/**
- * The slice of a markdown-it token this module reads. The package ships no
- * declarations, so the shapes handed to rules are spelled out here.
- */
 interface MarkdownToken {
   type: string;
   content: string;
   children: MarkdownToken[] | null;
   attrGet(name: string): string | null;
+  attrSet(name: string, value: string): void;
 }
 
 interface PostEmbedToken extends MarkdownToken {
@@ -56,7 +56,8 @@ const defaultNormalizeLink = md.normalizeLink.bind(md);
 md.normalizeLink = (url) => defaultNormalizeLink(transformSolianFileUrl(url));
 
 let shikiReady: Promise<void> | null = null;
-let highlighterInstance: Awaited<ReturnType<typeof createHighlighter>> | null = null;
+let highlighterInstance: Awaited<ReturnType<typeof createHighlighter>> | null =
+  null;
 const loadedLanguages = new Set<string>(["plaintext"]);
 const failedLanguages = new Set<string>();
 
@@ -118,7 +119,7 @@ async function ensureLanguagesForContent(content: string) {
   for (const lang of languages) {
     if (loadedLanguages.has(lang) || failedLanguages.has(lang)) continue;
     try {
-      await highlighterInstance.loadLanguage(lang);
+      await highlighterInstance.loadLanguage(lang as Parameters<typeof highlighterInstance.loadLanguage>[0]);
       loadedLanguages.add(lang);
     } catch {
       failedLanguages.add(lang);
@@ -126,12 +127,6 @@ async function ensureLanguagesForContent(content: string) {
   }
 }
 
-/**
- * A paragraph holding nothing but a Solar post URL is the one place a bare
- * `sk-post` widget reads better than a link — the embedded card the quoted post
- * deserves. Only a standalone URL qualifies: one inside a sentence, or a link
- * the author labelled (`[看看这篇](…)`), keeps its text.
- */
 function matchStandalonePostLink(
   inline: MarkdownToken,
 ): { id: string; href: string } | null {
@@ -172,7 +167,6 @@ function embedStandalonePostLinks(state: MarkdownCoreState) {
     const token = new state.Token("post_embed", "", 0);
     token.block = true;
     token.meta = embed;
-    // The paragraph's three tokens become the one embed token.
     tokens.splice(i, 3, token);
   }
 }
@@ -184,11 +178,6 @@ md.renderer.rules.post_embed = (tokens, idx) => {
   if (!embed) return "";
 
   const href = md.utils.escapeHtml(embed.href);
-  /*
-    The link is the element's light DOM: a client that never upgrades the custom
-    element — the widget's chunk blocked or failed — still reads it as a link,
-    and shadow-DOM slotting drops it once the card renders.
-  */
   return (
     `<div class="post-embed" data-pagefind-ignore>` +
     `<sk-post post="${md.utils.escapeHtml(embed.id)}" url="${href}" detail>` +
@@ -209,13 +198,28 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
     : self.renderToken(tokens, idx, options);
 };
 
+/*
+  Inline article images: request a resized derivative for Solar Drive files so
+  4000px uploads don't blow up article bandwidth, and lazy-load / async-decode
+  all inline images.
+*/
+const defaultImageRender = md.renderer.rules.image;
+md.renderer.rules.image = (tokens, idx, options, env, self) => {
+  const token = tokens[idx];
+  if (token) {
+    const src = token.attrGet("src");
+    if (src && !src.includes("width=")) {
+      token.attrSet("src", withDriveWidth(src, INLINE_IMAGE_WIDTH));
+    }
+    token.attrSet("loading", "lazy");
+    token.attrSet("decoding", "async");
+  }
+  return defaultImageRender
+    ? defaultImageRender(tokens, idx, options, env, self)
+    : self.renderToken(tokens, idx, options);
+};
+
 export interface MarkdownRenderOptions {
-  /**
-   * Render a paragraph that is only a Solar Network post link as an embedded
-   * `sk-post` widget instead of a link. Off by default: profiles and timeline
-   * cards render through this same function, where a second post card inside
-   * the card is wrong.
-   */
   embedPosts?: boolean;
 }
 
@@ -236,4 +240,14 @@ export async function renderMarkdown(
     });
     return plainMd.render(content || "");
   }
+}
+
+export async function renderArticleMarkdown(
+  content: string,
+): Promise<{ html: string; toc: TocItem[] }> {
+  if (!content) return { html: "", toc: [] };
+  const rendered = await renderMarkdown(content, { embedPosts: true });
+  const html = injectHeadingIds(rendered);
+  const toc = extractToc(html);
+  return { html, toc };
 }

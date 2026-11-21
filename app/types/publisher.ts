@@ -5,6 +5,8 @@ export interface Publisher {
   name: string;
   nick: string | null;
   bio: string | null;
+  /** Server-rendered HTML for `bio`. */
+  bioHtml?: string;
   picture?: MediaFile | null;
   background?: MediaFile | null;
   attachments?: MediaFile[];

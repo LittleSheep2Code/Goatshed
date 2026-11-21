@@ -31,6 +31,7 @@ defineProps<{
 }>();
 
 const { login } = useAuth();
+useSunkenland();
 </script>
 
 <style>

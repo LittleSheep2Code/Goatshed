@@ -39,7 +39,7 @@
           </p>
         </div>
 
-        <p
+        <div
           v-if="bioHtml"
           class="prose-goatshed prose-sm max-w-none text-sm leading-6 text-base-content/80 text-center"
           v-html="bioHtml"
@@ -115,7 +115,6 @@ import {
 } from "lucide-vue-next";
 import { OWNER_PUBLISHER } from "~/constants/publishers";
 import type { Publisher, PublisherStats } from "~/types/publisher";
-import { renderMarkdown, withSoftBreaks } from "~/utils/markdown";
 import { driveFileUrl, DRIVE_WIDTH } from "~/utils/media";
 import { formatCount } from "~/utils/number";
 
@@ -123,21 +122,18 @@ import { formatCount } from "~/utils/number";
 const OWNER_TAGLINE =
   "高级全干工程师 / 城市做题小家 / VOCALOID 品鉴者";
 
-/** The owner's self-introduction post, linked from the about blurb. */
-const SELF_INTRO_SLUG = "littlesheep-self-introduction";
-
 const config = useRuntimeConfig();
 
-const {
-  data: owner,
-  pending,
-  error,
-} = await useFetch<Publisher>(`/api/publishers/${OWNER_PUBLISHER}`);
+const [{ data: publishersData, pending, error }, { data: stats }] =
+  await Promise.all([
+    useFetch<Record<string, Publisher | null>>("/api/publishers"),
+    useFetch<PublisherStats | null>(
+      `/api/publishers/${OWNER_PUBLISHER}/stats`,
+      { default: () => null },
+    ),
+  ]);
 
-const { data: stats } = await useFetch<PublisherStats | null>(
-  `/api/publishers/${OWNER_PUBLISHER}/stats`,
-  { default: () => null },
-);
+const owner = computed(() => publishersData.value?.[OWNER_PUBLISHER] ?? null);
 
 const displayName = computed(
   () => owner.value?.nick || owner.value?.name || OWNER_PUBLISHER,
@@ -157,14 +153,7 @@ const pictureBlurhash = computed(
   () => owner.value?.picture?.blurhash || undefined,
 );
 
-const { data: bioHtml } = await useAsyncData(
-  "author-sidebar-bio",
-  async () => {
-    const bio = owner.value?.bio;
-    return bio ? await renderMarkdown(withSoftBreaks(bio)) : "";
-  },
-  { default: () => "", watch: [() => owner.value?.bio] },
-);
+const bioHtml = computed(() => owner.value?.bioHtml || "");
 </script>
 
 <style scoped>

@@ -210,7 +210,6 @@ import {
   PUBLISHERS,
   type PublisherName,
 } from "~/constants/publishers";
-import { renderMarkdown, withSoftBreaks } from "~/utils/markdown";
 import { formatRelativeTime } from "~/utils/time";
 import { DRIVE_WIDTH, driveFileUrl, withDriveWidth } from "~/utils/media";
 import { formatCount } from "~/utils/number";
@@ -230,29 +229,20 @@ const router = useRouter();
 
 const switcherOpen = ref(false);
 
-const { data: publishersData, pending, error } = await useFetch<Record<string, Publisher | null>>('/api/publishers');
+const [{ data: publishersData, pending, error }, { data: stats }] =
+  await Promise.all([
+    useFetch<Record<string, Publisher | null>>("/api/publishers"),
+    useFetch<PublisherStats | null>(
+      () => `/api/publishers/${props.publisherName}/stats`,
+      {
+        default: () => null,
+        watch: [() => props.publisherName],
+      },
+    ),
+  ]);
 
 const publisher = computed(() => publishersData.value?.[props.publisherName] ?? null);
-
-const { data: stats } = await useFetch<PublisherStats | null>(
-  () => `/api/publishers/${props.publisherName}/stats`,
-  {
-    default: () => null,
-    watch: [() => props.publisherName],
-  },
-);
-
-const { data: bioHtml } = await useAsyncData(
-  `publisher-bio-${props.publisherName}`,
-  async () => {
-    const bio = publisher.value?.bio;
-    return bio ? await renderMarkdown(withSoftBreaks(bio)) : "";
-  },
-  {
-    default: () => "",
-    watch: [() => props.publisherName, () => publisher.value?.bio],
-  },
-);
+const bioHtml = computed(() => publisher.value?.bioHtml || "");
 
 const initials = computed(() => {
   const source = publisher.value?.nick || publisher.value?.name || "?";

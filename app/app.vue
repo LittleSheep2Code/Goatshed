@@ -10,11 +10,18 @@
 
 <script setup lang="ts">
 const config = useRuntimeConfig();
+const route = useRoute();
 
-useHead({
+const canonicalUrl = computed(() => {
+  const path = route.path === "/" ? "" : route.path.replace(/\/+$/, "");
+  return `https://littlesheep.me${path}`;
+});
+
+useHead(() => ({
   htmlAttrs: {
     lang: "zh-CN",
   },
+  meta: [{ key: "og:url", property: "og:url", content: canonicalUrl.value }],
   link: [
     /*
       Artwork is fetched straight from the drive API, and every page's LCP element
@@ -23,8 +30,9 @@ useHead({
       `<img>` requests, which are not cross-origin fetches.
     */
     { rel: "preconnect", href: config.public.apiBaseUrl },
+    { key: "canonical", rel: "canonical", href: canonicalUrl.value },
   ],
-});
+}));
 </script>
 
 <style>

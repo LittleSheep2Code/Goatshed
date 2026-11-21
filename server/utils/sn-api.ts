@@ -4,6 +4,17 @@ interface SnApiFetchOptions extends RequestInit {
   token?: string;
 }
 
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+function redactHeaders(headers: Headers): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of headers.entries()) {
+    result[key] =
+      key.toLowerCase() === "authorization" ? "[REDACTED]" : value;
+  }
+  return result;
+}
+
 export async function snFetch<T>(
   event: Parameters<typeof useRuntimeConfig>[0],
   path: string,
@@ -25,6 +36,7 @@ export async function snFetch<T>(
   const response = await fetch(url, {
     ...options,
     headers,
+    signal: options.signal ?? AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -32,7 +44,7 @@ export async function snFetch<T>(
     console.error("[snFetch] Request failed:", {
       url,
       method: options.method || "GET",
-      headers: Object.fromEntries(headers.entries()),
+      headers: redactHeaders(headers),
       body: options.body,
       status: response.status,
       response: text,
@@ -66,6 +78,7 @@ export async function snFetchWithTotal<T>(
   const response = await fetch(`${config.public.apiBaseUrl}${path}`, {
     ...options,
     headers,
+    signal: options.signal ?? AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -73,7 +86,7 @@ export async function snFetchWithTotal<T>(
     console.error("[snFetchWithTotal] Request failed:", {
       url: `${config.public.apiBaseUrl}${path}`,
       method: options.method || "GET",
-      headers: Object.fromEntries(headers.entries()),
+      headers: redactHeaders(headers),
       body: options.body,
       status: response.status,
       response: text,

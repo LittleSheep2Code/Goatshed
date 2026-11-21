@@ -275,10 +275,9 @@
 import { ExternalLink, Layers } from "lucide-vue-next";
 import type { MediaFile, Post } from "~/types/post";
 import type { Publisher } from "~/types/publisher";
-import { renderMarkdown } from "~/utils/markdown";
 import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
 import { getPostIdentifier } from "~/utils/post";
-import { extractToc, injectHeadingIds, type TocItem } from "~/utils/toc";
+import type { TocItem } from "~/utils/toc";
 
 const route = useRoute();
 const router = useRouter();
@@ -329,10 +328,20 @@ const [{ data: post, pending, error }, { data: publishersData }] =
     useFetch<Record<string, Publisher | null>>("/api/publishers"),
   ]);
 
-const renderedContent = ref("");
-const tocItems = ref<TocItem[]>([]);
+const renderedContent = computed(() => post.value?.renderedContent ?? "");
+const tocItems = computed<TocItem[]>(() => post.value?.toc ?? []);
 /** The rendered body; the lightbox walks its images to build the slideshow. */
 const articleEl = ref<HTMLElement | null>(null);
+
+watch(
+  renderedContent,
+  (html) => {
+    if (import.meta.client && html.includes("<sk-post")) {
+      void loadSunkenland();
+    }
+  },
+  { immediate: true },
+);
 
 /*
   The rail is an `xl` layout; below that the copy carries its own TOC and
@@ -362,25 +371,6 @@ watchEffect(() => {
     router.replace(`/moments/${identifier}`);
   }
 });
-
-watch(
-  () => post.value?.content,
-  async (content) => {
-    if (content) {
-      /*
-        Article bodies get the embed: a Solar post URL alone in its own
-        paragraph renders as the `sk-post` widget rather than a bare link.
-      */
-      const rendered = await renderMarkdown(content, { embedPosts: true });
-      renderedContent.value = injectHeadingIds(rendered);
-      tocItems.value = extractToc(renderedContent.value);
-    } else {
-      renderedContent.value = "";
-      tocItems.value = [];
-    }
-  },
-  { immediate: true },
-);
 
 // Pinned to `zh-CN`: the default locale differs between the Nitro server and
 // the visitor's browser, which would hydrate a different string than it served.
@@ -510,14 +500,6 @@ const publisherPictureUrl = computed(() =>
   ),
 );
 
-const postOgImage = computed(
-  () =>
-    driveFileUrl(post.value?.picture, config.public.apiBaseUrl) ||
-    driveFileUrl(post.value?.background, config.public.apiBaseUrl) ||
-    driveFileUrl(post.value?.attachments?.[0], config.public.apiBaseUrl) ||
-    "https://littlesheep.me/og-image.png",
-);
-
 useHead(() => ({
   title: post.value?.title || "文章",
   meta: [
@@ -535,7 +517,6 @@ useHead(() => ({
       property: "og:url",
       content: `https://littlesheep.me/posts/${postIdentifier.value}`,
     },
-    { property: "og:image", content: postOgImage.value },
     {
       property: "article:published_time",
       content: post.value?.publishedAt || post.value?.createdAt,
@@ -552,7 +533,6 @@ useHead(() => ({
       name: "twitter:description",
       content: post.value?.description || "在 Goatshed 阅读这篇文章。",
     },
-    { name: "twitter:image", content: postOgImage.value },
   ],
   link: [
     {
@@ -560,6 +540,38 @@ useHead(() => ({
       href: `https://littlesheep.me/posts/${postIdentifier.value}`,
     },
   ],
+  script: post.value
+    ? [
+        {
+          type: "application/ld+json",
+          innerHTML: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: post.value.title || "无标题文章",
+            description:
+              post.value.description || "在 Goatshed 阅读这篇文章。",
+            url: `https://littlesheep.me/posts/${postIdentifier.value}`,
+            datePublished: post.value.publishedAt || post.value.createdAt,
+            dateModified:
+              post.value.updatedAt ||
+              post.value.publishedAt ||
+              post.value.createdAt,
+            author: {
+              "@type": "Person",
+              name:
+                post.value.publisher?.nick ||
+                post.value.publisher?.name ||
+                "littlesheep",
+            },
+            publisher: {
+              "@type": "Organization",
+              name: "Goatshed 山羊寒舍",
+              url: "https://littlesheep.me",
+            },
+          }),
+        },
+      ]
+    : [],
 }));
 </script>
 

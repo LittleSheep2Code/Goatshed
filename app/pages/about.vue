@@ -869,6 +869,7 @@ const { data: guestbook, refresh: refreshGuestbook } =
 
 const route = useRoute();
 const { login } = useAuth();
+useSunkenland();
 
 /*
   The board refreshes off the widget's own broadcast rather than polling. The

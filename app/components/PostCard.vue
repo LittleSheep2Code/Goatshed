@@ -76,9 +76,14 @@ const postUrl = computed(() => {
 });
 
 const formattedDate = computed(() => {
-  return new Date(
-    props.post.publishedAt || props.post.createdAt,
-  ).toLocaleString();
+  const raw = props.post.publishedAt || props.post.createdAt;
+  if (!raw) return "";
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("zh-CN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 });
 
 const excerpt = computed(() => {
