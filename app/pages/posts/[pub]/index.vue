@@ -92,7 +92,7 @@ import {
 } from "~/constants/publishers";
 import type { Post } from "~/types/post";
 import type { Publisher } from "~/types/publisher";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 
 const route = useRoute();
 const router = useRouter();
@@ -142,7 +142,6 @@ const publisherBackgroundUrl = computed(() =>
   driveFileUrl(
     publishersData.value?.[activePub.value]?.background,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.hero,
   ),
 );
 

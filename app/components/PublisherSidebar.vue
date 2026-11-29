@@ -211,7 +211,7 @@ import {
   type PublisherName,
 } from "~/constants/publishers";
 import { formatRelativeTime } from "~/utils/time";
-import { DRIVE_WIDTH, driveFileUrl, withDriveWidth } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 import { formatCount } from "~/utils/number";
 
 const props = defineProps<{
@@ -253,7 +253,6 @@ const publisherPictureUrl = computed(() =>
   driveFileUrl(
     publisher.value?.picture,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.profile,
   ),
 );
 
@@ -273,8 +272,7 @@ const publisherAttachments = computed(() => {
               name: file.name,
               /** Full-size original, for opening the attachment. */
               url,
-              /** Thumbnail variant, for the 64px-tall grid tile. */
-              src: withDriveWidth(url, DRIVE_WIDTH.thumbnail),
+              src: url,
               blurhash: file.blurhash || undefined,
               width: file.width || undefined,
               height: file.height || undefined,
@@ -320,7 +318,6 @@ function publisherAvatar(name: PublisherName) {
     driveFileUrl(
       publishersData.value?.[name]?.picture,
       config.public.apiBaseUrl,
-      DRIVE_WIDTH.avatar,
     ) || ""
   );
 }

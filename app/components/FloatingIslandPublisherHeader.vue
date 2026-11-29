@@ -52,7 +52,7 @@
 <script setup lang="ts">
 import { BadgeCheck } from "lucide-vue-next";
 import type { Publisher } from "~/types/publisher";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 
 const props = defineProps<{
   publisherName: string;
@@ -79,7 +79,6 @@ const publisherPictureUrl = computed(() =>
   driveFileUrl(
     publisher.value?.picture,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.avatarLarge,
   ),
 );
 
@@ -87,7 +86,6 @@ const publisherBackgroundUrl = computed(() =>
   driveFileUrl(
     publisher.value?.background,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.hero,
   ),
 );
 

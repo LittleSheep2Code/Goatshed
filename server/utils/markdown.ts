@@ -1,7 +1,6 @@
 import MarkdownIt from "markdown-it";
 import { fromHighlighter } from "@shikijs/markdown-it";
 import { createHighlighter } from "shiki";
-import { withDriveWidth } from "~/utils/media";
 import { extractToc, injectHeadingIds, type TocItem } from "~/utils/toc";
 
 const md = new MarkdownIt({
@@ -13,7 +12,6 @@ const md = new MarkdownIt({
 
 const SOLIAN_FILE_PREFIX = "solian://files/";
 const DRIVE_FILE_PREFIX = "https://api.solian.app/drive/files/";
-const INLINE_IMAGE_WIDTH = 1200;
 
 /** `https://solian.app/posts/<uuid>` — the URL a Solar post is shared as. */
 const SOLIAN_POST_LINK =
@@ -199,18 +197,12 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
 };
 
 /*
-  Inline article images: request a resized derivative for Solar Drive files so
-  4000px uploads don't blow up article bandwidth, and lazy-load / async-decode
-  all inline images.
+  Lazy-load / async-decode all inline images.
 */
 const defaultImageRender = md.renderer.rules.image;
 md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const token = tokens[idx];
   if (token) {
-    const src = token.attrGet("src");
-    if (src && !src.includes("width=")) {
-      token.attrSet("src", withDriveWidth(src, INLINE_IMAGE_WIDTH));
-    }
     token.attrSet("loading", "lazy");
     token.attrSet("decoding", "async");
   }

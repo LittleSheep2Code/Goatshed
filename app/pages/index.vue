@@ -109,7 +109,7 @@ import { ArrowRight, Rss, Sparkles } from "lucide-vue-next";
 import { OWNER_PUBLISHER } from "~/constants/publishers";
 import type { Post } from "~/types/post";
 import type { Publisher } from "~/types/publisher";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 
 const config = useRuntimeConfig();
 
@@ -159,7 +159,6 @@ const publisherBackgroundUrl = computed(() =>
   driveFileUrl(
     publishersData.value?.[OWNER_PUBLISHER]?.background,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.hero,
   ),
 );
 

@@ -215,7 +215,7 @@
 
 <script setup lang="ts">
 import type { Post } from "~/types/post";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 import { getPostIdentifier } from "~/utils/post";
 import {
   ArrowLeft,
@@ -315,7 +315,7 @@ const postImages = computed(() => {
 
   function push(file: NonNullable<Post["picture"]>, alt: string) {
     images.push({
-      src: driveFileUrl(file, config.public.apiBaseUrl, DRIVE_WIDTH.hero)!,
+      src: driveFileUrl(file, config.public.apiBaseUrl)!,
       alt,
       blurhash: file.blurhash || undefined,
       width: file.width || undefined,
@@ -347,7 +347,6 @@ const publisherPictureUrl = computed(() =>
   driveFileUrl(
     post.value?.publisher?.picture,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.avatarLarge,
   ),
 );
 

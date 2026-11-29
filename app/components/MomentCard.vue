@@ -96,7 +96,7 @@
 <script setup lang="ts">
 import type { Post, PostEmbed } from "~/types/post";
 import { getPostIdentifier } from "~/utils/post";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 import {
   Check,
   Eye,
@@ -143,7 +143,6 @@ const publisherPictureUrl = computed(() =>
   driveFileUrl(
     props.post.publisher?.picture,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.avatar,
   ),
 );
 

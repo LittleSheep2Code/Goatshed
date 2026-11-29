@@ -86,7 +86,7 @@ Some publishers are treated as locked in the server API layer. When that content
 - `app/pages/posts/[pub]/collections/*`: a publisher's collection list, and one collection's posts.
 - `app/components/CollectionCard.vue`: collection tile (background, icon, name, description).
 - `server/utils/lastfm.ts`: Last.fm snapshot (recent scrobbles, charts) for the about page's music section, cached for ten minutes.
-- `app/utils/media.ts`: display URL for a drive file, plus the `DRIVE_WIDTH` buckets. The drive endpoint hands back the original upload unless a `?width=` derivative is asked for, so anything drawn smaller than full bleed must name a bucket — a card cover is otherwise a 1.2 MB 1920px JPEG. Omit the width only where the full-size original is the point (a lightbox slide, an `og:image`).
+- `app/utils/media.ts`: display URL for a drive file.
 - `app/composables/useReactions.ts` + `server/api/reactions.get.ts`: reaction counts for every card on a page arrive in one batched request, not one per card. A `ReactionBar` enqueues its post id; the queue flushes once per tick.
 
 ## Open Graph Images
@@ -131,4 +131,4 @@ bun run build
 bun run preview
 ```
 
-`preview` serves text assets uncompressed. Production sits behind Cloudflare, which brotli-compresses both the document and the assets — so local transfer sizes overstate what a visitor downloads for anything script, style or JSON shaped. Images are the part that reaches the wire unchanged: a PNG or JPEG is the same size either way, which is why the display-size derivatives in `app/utils/media.ts` matter more than they look locally.
+`preview` serves text assets uncompressed. Production sits behind Cloudflare, which brotli-compresses both the document and the assets — so local transfer sizes overstate what a visitor downloads for anything script, style or JSON shaped. Images are the part that reaches the wire unchanged: a PNG or JPEG is the same size either way.

@@ -275,7 +275,7 @@
 import { ExternalLink, Layers } from "lucide-vue-next";
 import type { MediaFile, Post } from "~/types/post";
 import type { Publisher } from "~/types/publisher";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 import { getPostIdentifier } from "~/utils/post";
 import type { TocItem } from "~/utils/toc";
 
@@ -437,14 +437,12 @@ const prevCover = computed(() =>
   driveFileUrl(
     postArtwork(prevPost.value),
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.thumbnail,
   ),
 );
 const nextCover = computed(() =>
   driveFileUrl(
     postArtwork(nextPost.value),
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.thumbnail,
   ),
 );
 
@@ -467,7 +465,6 @@ const postPictureUrl = computed(() =>
   driveFileUrl(
     postArtwork(post.value),
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.hero,
   ),
 );
 
@@ -476,7 +473,6 @@ const publisherBackgroundUrl = computed(() =>
     publishersData.value?.[activePub.value]?.background ??
       post.value?.publisher?.background,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.hero,
   ),
 );
 
@@ -496,7 +492,6 @@ const publisherPictureUrl = computed(() =>
   driveFileUrl(
     post.value?.publisher?.picture,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.avatarLarge,
   ),
 );
 

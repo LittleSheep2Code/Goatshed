@@ -18,27 +18,27 @@
     "@solsynth/sunkenland": "0.1.2",
     "@takumi-rs/core": "^1.8.7",
     "@unlazy/nuxt": "^2.0.1",
-    "@yeger/vue-masonry-wall": "^6.1.4",
-    "better-auth": "^1.7.7",
+    "@yeger/vue-masonry-wall": "^6.1.5",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "lucide-vue-next": "^1.0.0",
-    "markdown-it": "^14.3.2",
-    "nuxt": "^4.6.1",
+    "markdown-it": "^14.3.3",
+    "nuxt": "^4.7.0",
     "nuxt-og-image": "6.7.4",
     "nuxt-shiki": "0.3.2",
     "pg": "^8.23.1",
     "pinia": "^3.0.4",
-    "reka-ui": "^2.11.0",
+    "reka-ui": "^2.12.0",
     "shiki": "^3.23.0",
     "unlazy": "^2.0.1",
-    "vue": "^3.5.43",
-    "vue-router": "^5.4.0"
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.20",
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/pg": "^8.23.1",
-    "daisyui": "^5.7.47",
+    "daisyui": "^5.8.3",
     "drizzle-kit": "^0.31.11"
   }
 }

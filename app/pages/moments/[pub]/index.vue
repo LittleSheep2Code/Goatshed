@@ -137,7 +137,7 @@ import {
 } from "~/constants/publishers";
 import type { Post, PostListResponse } from "~/types/post";
 import type { Publisher } from "~/types/publisher";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 
 /*
   The deck owns the scroll position itself — see the memory block at the bottom
@@ -197,7 +197,6 @@ const publisherBackgroundUrl = computed(() =>
   driveFileUrl(
     publishersData.value?.[activePub.value]?.background,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.hero,
   ),
 );
 
@@ -242,7 +241,7 @@ function postImages(post: Post): TimelineImage[] {
 
   if (post.picture?.id) {
     images.push({
-      src: driveFileUrl(post.picture, config.public.apiBaseUrl, DRIVE_WIDTH.cover)!,
+      src: driveFileUrl(post.picture, config.public.apiBaseUrl)!,
       alt: post.title || "动态图片",
       blurhash: post.picture.blurhash ?? undefined,
       width: post.picture.width ?? undefined,
@@ -254,7 +253,7 @@ function postImages(post: Post): TimelineImage[] {
     for (const att of post.attachments) {
       if (att.id && att.mimeType?.startsWith("image/")) {
         images.push({
-          src: driveFileUrl(att, config.public.apiBaseUrl, DRIVE_WIDTH.cover)!,
+          src: driveFileUrl(att, config.public.apiBaseUrl)!,
           alt: att.name || post.title || "动态图片",
           blurhash: att.blurhash ?? undefined,
           width: att.width ?? undefined,
@@ -269,7 +268,6 @@ function postImages(post: Post): TimelineImage[] {
       src: driveFileUrl(
         post.background,
         config.public.apiBaseUrl,
-        DRIVE_WIDTH.cover,
       )!,
       alt: post.title || "动态图片",
       blurhash: post.background.blurhash ?? undefined,

@@ -115,7 +115,7 @@ import {
 } from "lucide-vue-next";
 import { OWNER_PUBLISHER } from "~/constants/publishers";
 import type { Publisher, PublisherStats } from "~/types/publisher";
-import { driveFileUrl, DRIVE_WIDTH } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 import { formatCount } from "~/utils/number";
 
 /** One-line self-description, mirroring the /about hero. */
@@ -145,7 +145,6 @@ const pictureUrl = computed(() =>
   driveFileUrl(
     owner.value?.picture,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.profile,
   ),
 );
 

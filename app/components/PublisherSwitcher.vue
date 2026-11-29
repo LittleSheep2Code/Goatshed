@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 import { Lock } from "lucide-vue-next";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 import {
   PUBLISHER_META,
   type PublisherName,
@@ -73,7 +73,6 @@ function publisherAvatar(name: PublisherName) {
     driveFileUrl(
       publisherMap[name]?.picture,
       config.public.apiBaseUrl,
-      DRIVE_WIDTH.avatar,
     ) || ""
   );
 }

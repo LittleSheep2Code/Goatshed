@@ -53,7 +53,7 @@
 <script setup lang="ts">
 import type { Post } from "~/types/post";
 import { getPostIdentifier } from "~/utils/post";
-import { DRIVE_WIDTH, driveFileUrl } from "~/utils/media";
+import { driveFileUrl } from "~/utils/media";
 
 const props = defineProps<{
   post: Post;
@@ -101,7 +101,7 @@ const coverImage = computed(() => {
     thumbnail || props.post.picture || props.post.attachments?.[0] || props.post.background;
   if (!candidate?.id) return null;
   return {
-    src: driveFileUrl(candidate, config.public.apiBaseUrl, DRIVE_WIDTH.cover),
+    src: driveFileUrl(candidate, config.public.apiBaseUrl),
     alt: props.post.title || "文章配图",
     blurhash: candidate.blurhash || undefined,
     width: candidate.width || undefined,
@@ -117,7 +117,6 @@ const publisherPictureUrl = computed(() =>
   driveFileUrl(
     props.post.publisher?.picture,
     config.public.apiBaseUrl,
-    DRIVE_WIDTH.avatar,
   ),
 );
 
