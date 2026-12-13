@@ -200,13 +200,11 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    /** Last.fm key for the about page's music section; empty disables it. */
-    lastfmApiKey: "",
     public: {
       apiBaseUrl: "https://api.solian.app",
       oauthProviderName: "Solarpass",
-      /** Last.fm account the about page's music section reads. */
-      lastfmUser: "LittleSheepOvO",
+      /** Pulsar account the about page's music section reads. */
+      pulsarUser: "littlesheep",
     },
   },
   routeRules: {

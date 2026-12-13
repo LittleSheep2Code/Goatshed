@@ -85,7 +85,7 @@ Some publishers are treated as locked in the server API layer. When that content
 - `server/api/publishers/[name]/collections/*`: proxies the collection list, detail and post-list endpoints.
 - `app/pages/posts/[pub]/collections/*`: a publisher's collection list, and one collection's posts.
 - `app/components/CollectionCard.vue`: collection tile (background, icon, name, description).
-- `server/utils/lastfm.ts`: Last.fm snapshot (recent scrobbles, charts) for the about page's music section, cached for ten minutes.
+- `server/utils/pulsar.ts`: Pulsar snapshot (recent scrobbles, charts) for the about page's music section, cached for ten minutes.
 - `app/utils/media.ts`: display URL for a drive file.
 - `app/composables/useReactions.ts` + `server/api/reactions.get.ts`: reaction counts for every card on a page arrive in one batched request, not one per card. A `ReactionBar` enqueues its post id; the queue flushes once per tick.
 
@@ -114,8 +114,7 @@ Copy values from `.env.example` and configure:
 - `SOLIAN_CLIENT_SECRET` — Solarpass OAuth client secret
 - `ADMIN_EMAILS` — comma-separated list of admin email addresses
 - `NUXT_PUBLIC_API_BASE_URL`
-- `NUXT_LASTFM_API_KEY` — Last.fm API key; the about page's music section stays hidden without it
-- `NUXT_PUBLIC_LASTFM_USER` — Last.fm account that section reads (defaults to `LittleSheepOvO`)
+- `NUXT_PUBLIC_PULSAR_USER` — Pulsar account that section reads (defaults to `littlesheep`)
 
 ## Development
 

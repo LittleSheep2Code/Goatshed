@@ -344,7 +344,7 @@
             </section>
 
             <!--
-        music: live Last.fm readout. The card is the section's headline (playing
+        music: live Pulsar readout. The card is the section's headline (playing
         now, or the freshest scrobble), the log below it is what scrobbling
         actually leaves behind, and the chart encodes playcounts as bar lengths
         so the top of the list is legible at a glance.
@@ -400,6 +400,7 @@
                                         </span>
                                     </p>
                                     <a
+                                        v-if="leadTrack.url"
                                         class="track-name"
                                         :href="leadTrack.url"
                                         target="_blank"
@@ -407,6 +408,9 @@
                                     >
                                         {{ leadTrack.name }}
                                     </a>
+                                    <span v-else class="track-name">
+                                        {{ leadTrack.name }}
+                                    </span>
                                     <p class="track-artist">
                                         {{ leadTrack.artist }}
                                         <template v-if="leadTrack.album">
@@ -447,6 +451,7 @@
                                         />
                                         <span class="ledger-text">
                                             <a
+                                                v-if="track.url"
                                                 class="ledger-title"
                                                 :href="track.url"
                                                 target="_blank"
@@ -454,6 +459,12 @@
                                             >
                                                 {{ track.name }}
                                             </a>
+                                            <span
+                                                v-else
+                                                class="ledger-title"
+                                            >
+                                                {{ track.name }}
+                                            </span>
                                             <span class="ledger-artist">{{
                                                 track.artist
                                             }}</span>
@@ -473,26 +484,18 @@
                                     </li>
                                 </ol>
                             </template>
-                            <template v-if="music.genres.length">
-                                <p class="log-head">
-                                    常听曲风
-                                </p>
-                                <ul class="chips genre-chips">
+                            <template v-if="music.domains.length">
+                                <p class="log-head">媒体分布</p>
+                                <ul class="chips domain-chips">
                                     <li
-                                        v-for="genre in music.genres"
-                                        :key="genre.name"
+                                        v-for="domain in music.domains"
+                                        :key="domain.name"
                                         class="chip"
                                     >
-                                        <a
-                                            :href="genre.url"
-                                            target="_blank"
-                                            rel="noopener"
-                                        >
-                                            {{ genre.name }}
-                                            <span class="chip-count">{{
-                                                genre.artists
-                                            }}</span>
-                                        </a>
+                                        {{ domainLabel(domain.name) }}
+                                        <span class="chip-count">{{
+                                            formatCount(domain.count)
+                                        }}</span>
                                     </li>
                                 </ul>
                             </template>
@@ -552,6 +555,7 @@
                                     />
                                     <span class="chart-title">
                                         <a
+                                            v-if="track.url"
                                             class="chart-name"
                                             :href="track.url"
                                             target="_blank"
@@ -559,6 +563,9 @@
                                         >
                                             {{ track.name }}
                                         </a>
+                                        <span v-else class="chart-name">
+                                            {{ track.name }}
+                                        </span>
                                         <span class="chart-artist">{{
                                             track.artist
                                         }}</span>
@@ -587,16 +594,10 @@
                                         :key="artist.name"
                                         class="chip"
                                     >
-                                        <a
-                                            :href="artist.url"
-                                            target="_blank"
-                                            rel="noopener"
-                                        >
-                                            {{ artist.name }}
-                                            <span class="chip-count">{{
-                                                formatCount(artist.playcount)
-                                            }}</span>
-                                        </a>
+                                        {{ artist.name }}
+                                        <span class="chip-count">{{
+                                            formatCount(artist.playcount)
+                                        }}</span>
                                     </li>
                                 </ul>
                             </template>
@@ -622,7 +623,7 @@
                             target="_blank"
                             rel="noopener"
                         >
-                            Last.fm · @{{ music.user.name }}
+                            Pulsar · @{{ music.user.name }}
                         </a>
                         · 更新于
                         {{ formatRelativeTime(music.updatedAt) }}
@@ -833,11 +834,11 @@ const connectLinks = computed(() =>
 );
 
 /*
-  The listening readout. Last.fm is the one upstream allowed to be absent —
-  unconfigured key, rate limit, an account that never scrobbled — so a failed
-  fetch yields null and the whole section drops out rather than standing there
-  empty. The server keeps a ten-minute snapshot, which is what makes this cheap
-  enough to await during SSR.
+  The listening readout. Pulsar is the one upstream allowed to be absent —
+  an account that never scrobbled, a cold service, a route this app has not
+  been granted — so a failed fetch yields null and the whole section drops out
+  rather than standing there empty. The server keeps a ten-minute snapshot,
+  which is what makes this cheap enough to await during SSR.
 */
 const { data: music } = await useFetch<MusicSnapshot | null>("/api/music", {
     default: () => null,
@@ -857,7 +858,7 @@ const { data: githubStars } = await useFetch<Record<string, number>>(
   The message board reads the replies on the account's own "about" post — the
   Solar Network post this page is published as. Those live upstream, so a failed
   read leaves an empty board rather than a dead page, the way the music card
-  drops out when Last.fm has nothing.
+  drops out when Pulsar has nothing.
 */
 const GUESTBOOK_POST = "01a114b8-6008-7d6f-b905-8283ddff29ff";
 
@@ -913,7 +914,7 @@ function replyInitial(reply: Comment): string {
     return replyName(reply).charAt(0).toUpperCase();
 }
 
-/** Chart windows, in Last.fm's own period vocabulary. */
+/** Chart windows, matching the periods the Pulsar snapshot carries. */
 const periods: { period: MusicPeriod; label: string }[] = [
     { period: "7day", label: "一周" },
     { period: "1month", label: "一月" },
@@ -958,29 +959,58 @@ const musicStats = computed(() => {
     if (!stats) return [];
     return [
         {
-            label: "有记录的听过的",
+            label: "累计记录",
             value: formatCount(stats.scrobbles),
-            hint: "累计记录次数",
+            hint: "Pulsar 记录的播放次数",
         },
         {
-            label: "艺人",
-            value: stats.artists === null ? "—" : formatCount(stats.artists),
-            hint: "听过的不同艺人",
+            label: "总时长",
+            value: formatDuration(stats.seconds),
+            hint: "累计记录时长",
         },
         {
-            label: "曲目",
-            value: stats.tracks === null ? "—" : formatCount(stats.tracks),
-            hint: "听过的不同曲目",
+            label: "活跃",
+            value: `${formatCount(stats.daysActive)} 天`,
+            hint: "有记录的天数",
         },
         {
-            label: "起点",
-            value: stats.since
-                ? String(new Date(stats.since).getFullYear())
-                : "—",
-            hint: "第一次 scrobble 的年份",
+            label: "单日峰值",
+            value:
+                stats.peakDay === null
+                    ? "—"
+                    : `${formatCount(stats.peakDay)} 次`,
+            hint: "单日最多记录次数",
         },
     ];
 });
+
+/** Duration for the stat strip: days/hours on top, minutes at the bottom. */
+function formatDuration(seconds: number): string {
+    if (!Number.isFinite(seconds) || seconds <= 0) return "0 分钟";
+    const days = Math.floor(seconds / 86_400);
+    const hours = Math.floor((seconds % 86_400) / 3_600);
+    const minutes = Math.floor((seconds % 3_600) / 60);
+    if (days > 0) return `${days} 天 ${hours} 小时`;
+    if (hours > 0) return `${hours} 小时 ${minutes} 分`;
+    return `${minutes} 分钟`;
+}
+
+/** Pulsar's domain keys, in the page's language. */
+const DOMAIN_LABELS: Record<string, string> = {
+    music: "音乐",
+    gaming: "游戏",
+    coding: "写代码",
+    anime: "动画",
+    book: "漫画",
+    literature: "文学",
+    video: "视频",
+    other: "其他",
+    custom: "自定义",
+};
+
+function domainLabel(name: string): string {
+    return DOMAIN_LABELS[name] ?? name;
+}
 
 const displayName = computed(
     () => publisher.value?.nick || publisher.value?.name || "littlesheep",
@@ -1967,8 +1997,8 @@ defineOgImage("UniOgImage", {
 
 /*
   The section's headline: what is playing, or the last scrobble between tracks.
-  The live dot is a state, so it is only drawn while Last.fm actually reports a
-  track.
+  The live dot is a state, so it is only drawn while Pulsar actually reports a
+  session.
 */
 .track-card {
     display: grid;
@@ -2106,7 +2136,7 @@ defineOgImage("UniOgImage", {
 }
 
 /*
-  The scrobble feed carries real covers where Last.fm has them, so the log gets
+  The scrobble feed carries real covers where Pulsar has them, so the log gets
   thumbnails for free. Tracks it has nothing for keep the same square empty
   rather than letting rows fall out of alignment.
 */
@@ -2203,8 +2233,6 @@ defineOgImage("UniOgImage", {
 .track-name:focus-visible,
 .ledger-title:focus-visible,
 .chart-name:focus-visible,
-.chart-artists a:focus-visible,
-.genre-chips a:focus-visible,
 .music-foot a:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
@@ -2242,7 +2270,7 @@ defineOgImage("UniOgImage", {
     color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
 }
 
-/* Covers come from `track.getInfo`; Last.fm has no album for some tracks. */
+/* Aggregate rows carry the cover the scrobbles agreed on; some have none. */
 .chart-art {
     grid-area: art;
     width: 2rem;
@@ -2329,14 +2357,8 @@ defineOgImage("UniOgImage", {
     margin-top: 0.4rem;
 }
 
-.genre-chips {
+.domain-chips {
     margin-top: 0.4rem;
-}
-
-.chart-artists a,
-.genre-chips a {
-    color: inherit;
-    text-decoration: none;
 }
 
 .chip-count {
@@ -2372,10 +2394,10 @@ defineOgImage("UniOgImage", {
 /*
   Tight screens hold less: a phone, and any window under 52rem tall — where the
   deck promises one screen per panel and this is its tallest panel. Each list
-  ends earlier and the artist chips step aside there, since the genres below
-  them carry the same "what does he listen to" reading. A taller window keeps
-  the whole readout. The 630px this has to fit is the panel's maximum at the
-  deck's own 48rem gate.
+  ends earlier and the artist chips step aside there, since the domain chips
+  below them carry the same "what does he listen to" reading. A taller window
+  keeps the whole readout. The 630px this has to fit is the panel's maximum at
+  the deck's own 48rem gate.
 */
 @media (width < 40rem), (max-height: 53rem) {
     .ledger-row:nth-child(n + 4),
