@@ -1,15 +1,15 @@
-FROM node:22-alpine AS builder
+FROM oven/bun:1-alpine AS builder
 
+USER root
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-COPY vendor ./vendor/
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 ENV NITRO_DATA_DIR=/data/nitro
 
 COPY . .
-RUN npm run build
+RUN bun run build
 
 FROM node:22-alpine AS runner
 
@@ -19,6 +19,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nuxt
 
 COPY --from=builder /app/.output .output
+COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/package.json ./
 
 ENV NODE_ENV=production
