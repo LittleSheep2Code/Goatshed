@@ -632,6 +632,117 @@
             </section>
 
             <!--
+        shelves: what the owner is collecting on Pulsar. One card per public
+        shelf, each showing the first few covers, the reader's own rating and
+        the one note the shelf quotes back. Covers link to Pulsar's share pages
+        the way the music ledger does.
+      -->
+            <section v-if="shelves && shelves.shelves.length" data-slide>
+                <div class="app-panel p-6 sm:p-8">
+                    <header class="section-head" data-reveal="head">
+                        <span class="key">shelves</span>
+                        <h2>书架一角</h2>
+                        <span class="rule" />
+                    </header>
+
+                    <div class="shelves">
+                        <article
+                            v-for="(shelf, index) in shelves.shelves"
+                            :key="shelf.id"
+                            class="shelf"
+                            data-reveal
+                            :style="{
+                                '--reveal-delay': revealDelay(index, 70),
+                            }"
+                        >
+                            <div class="shelf-head">
+                                <span class="shelf-domain">{{
+                                    domainLabel(shelf.domain)
+                                }}</span>
+                                <h3>{{ shelf.name }}</h3>
+                                <span class="shelf-count">{{
+                                    formatCount(shelf.total)
+                                }}</span>
+                            </div>
+
+                            <div class="shelf-strip">
+                                <a
+                                    v-for="item in shelf.items"
+                                    :key="item.id"
+                                    class="shelf-item"
+                                    :href="item.url ?? undefined"
+                                    :target="item.url ? '_blank' : undefined"
+                                    :rel="item.url ? 'noopener' : undefined"
+                                >
+                                    <span class="shelf-cover">
+                                        <img
+                                            v-if="item.art"
+                                            :src="item.art"
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
+                                        <span
+                                            v-else
+                                            class="shelf-cover-empty"
+                                            aria-hidden="true"
+                                        >
+                                            {{ item.title.charAt(0) }}
+                                        </span>
+                                        <span
+                                            v-if="item.rating"
+                                            class="shelf-rating"
+                                        >
+                                            ★ {{ item.rating }}
+                                        </span>
+                                        <span
+                                            v-if="item.status"
+                                            class="shelf-status"
+                                        >
+                                            {{ shelfStatusLabel(item.status) }}
+                                        </span>
+                                    </span>
+                                    <span class="shelf-title">{{
+                                        item.title
+                                    }}</span>
+                                    <span
+                                        v-if="item.subtitle"
+                                        class="shelf-subtitle"
+                                        >{{ item.subtitle }}</span
+                                    >
+                                </a>
+                            </div>
+
+                            <p
+                                v-if="shelf.note"
+                                class="shelf-note"
+                                :title="
+                                    shelf.noteTitle
+                                        ? `${shelf.note} — ${shelf.noteTitle}`
+                                        : shelf.note
+                                "
+                            >
+                                “{{ shelf.note }}”
+                            </p>
+                        </article>
+                    </div>
+
+                    <p class="shelf-foot">
+                        数据来自
+                        <a
+                            :href="shelves.user.url"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            Pulsar · @{{ shelves.user.name }}
+                        </a>
+                        · 更新于
+                        {{ formatRelativeTime(shelves.updatedAt) }}
+                    </p>
+                </div>
+            </section>
+
+            <!--
         guestbook: the replies on the account's own "about" post — what visitors
         left on this page over on Solar Network. Read-only: the board is that
         post's reply thread, and the list stays out of the site's search index
@@ -793,6 +904,7 @@ import type { AccountLink } from "~/types/account";
 import type { Comment, CommentListResponse } from "~/types/comment";
 import type { MusicPeriod, MusicSnapshot } from "~/types/music";
 import type { Publisher, PublisherStats } from "~/types/publisher";
+import type { ShelvesSnapshot } from "~/types/shelf";
 import { formatCount } from "~/utils/number";
 import { formatRelativeTime } from "~/utils/time";
 
@@ -843,6 +955,16 @@ const connectLinks = computed(() =>
 const { data: music } = await useFetch<MusicSnapshot | null>("/api/music", {
     default: () => null,
 });
+
+/*
+  The collection section reads the account's public Pulsar shelves. Like the
+  music snapshot, a failed read drops the section rather than leaving an empty
+  panel behind.
+*/
+const { data: shelves } = await useFetch<ShelvesSnapshot | null>(
+    "/api/shelves",
+    { default: () => null },
+);
 
 /*
   Repo badges for the projects section. GitHub is decoration on a card that
@@ -1010,6 +1132,19 @@ const DOMAIN_LABELS: Record<string, string> = {
 
 function domainLabel(name: string): string {
     return DOMAIN_LABELS[name] ?? name;
+}
+
+/** Pulsar's collection statuses, in the page's language. */
+const SHELF_STATUS_LABELS: Record<string, string> = {
+    watching: "进行中",
+    completed: "已完成",
+    plan_to_watch: "计划中",
+    on_hold: "搁置",
+    dropped: "弃了",
+};
+
+function shelfStatusLabel(status: string): string {
+    return SHELF_STATUS_LABELS[status] ?? status;
 }
 
 const displayName = computed(
@@ -2416,6 +2551,211 @@ defineOgImage("UniOgImage", {
         width: 2.75rem;
         height: 2.75rem;
     }
+}
+
+/* --- shelves ------------------------------------------------------------- */
+
+.shelves {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+}
+
+@media (width >= 40rem) {
+    .shelves {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.shelf {
+    min-width: 0;
+    padding: 1rem 1.1rem;
+    border: 1px solid
+        color-mix(in oklab, var(--color-base-300) 75%, transparent);
+    border-radius: var(--radius-box);
+    background: color-mix(in oklab, var(--color-base-200) 40%, transparent);
+}
+
+.shelf-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+}
+
+.shelf-domain {
+    flex-shrink: 0;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    background: color-mix(in oklab, var(--color-solar) 16%, transparent);
+    color: color-mix(
+        in oklab,
+        var(--color-solar) 80%,
+        var(--color-base-content)
+    );
+}
+
+.shelf-head h3 {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shelf-count {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+}
+
+/*
+  Four covers per shelf, the same poster ratio Pulsar keeps in its own library.
+  The covers are the content; the title under each is the caption that makes
+  them findable when the artwork is missing.
+*/
+.shelf-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.shelf-item {
+    display: block;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.shelf-item:focus-visible {
+    border-radius: 0.6rem;
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+.shelf-cover {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+    border: 1px solid
+        color-mix(in oklab, var(--color-base-300) 70%, transparent);
+    border-radius: 0.5rem;
+    background: color-mix(in oklab, var(--color-base-300) 35%, transparent);
+    transition: border-color 0.2s ease;
+}
+
+.shelf-item:hover .shelf-cover,
+.shelf-item:focus-visible .shelf-cover {
+    border-color: color-mix(in oklab, var(--color-primary) 55%, transparent);
+}
+
+.shelf-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.shelf-cover-empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    font-weight: 600;
+    background: color-mix(in oklab, var(--color-solar) 16%, transparent);
+    color: color-mix(
+        in oklab,
+        var(--color-solar) 80%,
+        var(--color-base-content)
+    );
+}
+
+/* The reader's score and status, over the artwork the way Pulsar shows them. */
+.shelf-rating,
+.shelf-status {
+    position: absolute;
+    padding: 0.05rem 0.3rem;
+    border-radius: 0.3rem;
+    font-family: var(--mono);
+    font-size: 0.56rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #fff;
+    background: rgb(0 0 0 / 0.68);
+    backdrop-filter: blur(4px);
+}
+
+.shelf-rating {
+    top: 0.25rem;
+    left: 0.25rem;
+    color: #fbbf24;
+}
+
+.shelf-status {
+    bottom: 0.25rem;
+    left: 0.25rem;
+}
+
+.shelf-title {
+    display: block;
+    margin-top: 0.35rem;
+    overflow: hidden;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shelf-subtitle {
+    display: block;
+    overflow: hidden;
+    font-size: 0.62rem;
+    color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* One line of the reader's own writing per shelf, clamped to keep cards even. */
+.shelf-note {
+    display: -webkit-box;
+    margin: 0.7rem 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.76rem;
+    line-height: 1.6;
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
+.shelf-foot {
+    margin: 0.9rem 0 0;
+    font-size: 0.7rem;
+    color: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+}
+
+.shelf-foot a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-underline-offset: 2px;
+}
+
+.shelf-foot a:hover {
+    color: var(--color-primary);
+}
+
+.shelf-foot a:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
 }
 
 /* --- guestbook ----------------------------------------------------------- */

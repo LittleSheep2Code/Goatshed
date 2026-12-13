@@ -6,6 +6,7 @@ import type {
   MusicSnapshot,
   MusicTrack,
 } from "~/types/music";
+import type { Shelf, ShelfItem, ShelvesSnapshot } from "~/types/shelf";
 import { snFetch, snFetchWithTotal } from "~~/server/utils/sn-api";
 
 /**
@@ -44,6 +45,10 @@ const RECENT_TRACKS = 6;
  * so the covers are matched back by title and artist.
  */
 const HISTORY_TAKE = 50;
+
+/** The collection section holds up to four shelves, four covers each. */
+const SHELF_LIMIT = 4;
+const SHELF_ITEM_LIMIT = 4;
 
 /** Public Solar Network pages a Pulsar record links back to. */
 const ACCOUNT_BASE = "https://solian.app/accounts/";
@@ -100,6 +105,25 @@ interface PulsarSession {
   startedAt?: string;
   isPaused?: boolean;
   catalogItem?: PulsarCatalogItem;
+}
+
+interface PulsarCollectionItem {
+  id: string;
+  catalogId?: string;
+  rating?: number | null;
+  status?: string | null;
+  note?: string | null;
+  catalogItem?: PulsarCatalogItem;
+}
+
+interface PulsarShelf {
+  id: string;
+  domain: string;
+  kind: string;
+  name: string;
+  description?: string | null;
+  isPublic: boolean;
+  items?: PulsarCollectionItem[];
 }
 
 /**
@@ -228,6 +252,30 @@ function domainsFrom(stats: PulsarMediaStats | null): MusicDomain[] {
     .sort((a, b) => b.count - a.count);
 }
 
+function toShelfItem(raw: PulsarCollectionItem): ShelfItem {
+  const catalog = raw.catalogItem;
+  return {
+    id: raw.id,
+    title: catalog?.title || "未命名",
+    subtitle: catalog?.subtitle || null,
+    art: catalog?.artworkUrl || null,
+    rating: raw.rating ?? null,
+    status: raw.status ?? null,
+    url: shareUrl(catalog),
+  };
+}
+
+/** The first note on a shelf, flattened so it can be quoted on one line. */
+function noteFrom(
+  items: PulsarCollectionItem[],
+): { note: string; title: string } | null {
+  for (const item of items) {
+    const note = item.note?.replace(/\s+/g, " ").trim();
+    if (note) return { note, title: item.catalogItem?.title || "未命名" };
+  }
+  return null;
+}
+
 async function collectSnapshot(
   event: Parameters<typeof useRuntimeConfig>[0],
   user: string,
@@ -335,6 +383,82 @@ export async function getMusicSnapshot(
   } catch (error) {
     if (cached) {
       console.warn("[pulsar] refresh failed, serving the cached snapshot:", error);
+      return cached.value;
+    }
+    throw error;
+  }
+}
+
+async function collectShelves(
+  event: Parameters<typeof useRuntimeConfig>[0],
+  user: string,
+): Promise<ShelvesSnapshot> {
+  const account = encodeURIComponent(user);
+  const shelves = await snFetch<PulsarShelf[]>(
+    event,
+    `/pulsar/users/${account}/shelves`,
+  );
+
+  return {
+    user: { name: user, url: `${ACCOUNT_BASE}${account}` },
+    shelves: shelves
+      .filter((shelf) => shelf.isPublic && (shelf.items?.length ?? 0) > 0)
+      // A shelf with more entries is the better first impression.
+      .sort((a, b) => (b.items?.length ?? 0) - (a.items?.length ?? 0))
+      .slice(0, SHELF_LIMIT)
+      .map((shelf): Shelf => {
+        const items = shelf.items ?? [];
+        const quoted = noteFrom(items);
+        return {
+          id: shelf.id,
+          domain: shelf.domain,
+          kind: shelf.kind,
+          name: shelf.name,
+          description: shelf.description || null,
+          total: items.length,
+          items: items.slice(0, SHELF_ITEM_LIMIT).map(toShelfItem),
+          note: quoted?.note ?? null,
+          noteTitle: quoted?.title ?? null,
+        };
+      }),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+const shelvesCache = new Map<string, { value: ShelvesSnapshot; at: number }>();
+const shelvesInFlight = new Map<string, Promise<ShelvesSnapshot>>();
+
+/**
+ * Public shelves for the configured account, cached beside the music snapshot.
+ * A failed refresh keeps the last good copy rather than dropping the section.
+ */
+export async function getShelvesSnapshot(
+  event: Parameters<typeof useRuntimeConfig>[0],
+): Promise<ShelvesSnapshot> {
+  const { pulsarUser } = useRuntimeConfig(event).public;
+  const user = pulsarUser || "littlesheep";
+  const cached = shelvesCache.get(user);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
+
+  let pending = shelvesInFlight.get(user);
+  if (!pending) {
+    pending = collectShelves(event, user)
+      .then((value) => {
+        shelvesCache.set(user, { value, at: Date.now() });
+        return value;
+      })
+      .finally(() => shelvesInFlight.delete(user));
+    shelvesInFlight.set(user, pending);
+  }
+
+  try {
+    return await pending;
+  } catch (error) {
+    if (cached) {
+      console.warn(
+        "[pulsar] shelves refresh failed, serving the cached snapshot:",
+        error,
+      );
       return cached.value;
     }
     throw error;

@@ -85,7 +85,7 @@ Some publishers are treated as locked in the server API layer. When that content
 - `server/api/publishers/[name]/collections/*`: proxies the collection list, detail and post-list endpoints.
 - `app/pages/posts/[pub]/collections/*`: a publisher's collection list, and one collection's posts.
 - `app/components/CollectionCard.vue`: collection tile (background, icon, name, description).
-- `server/utils/pulsar.ts`: Pulsar snapshot (recent scrobbles, charts) for the about page's music section, cached for ten minutes.
+- `server/utils/pulsar.ts`: Pulsar snapshots (recent scrobbles, charts, shelves) for the about page's music and collection sections, cached for ten minutes.
 - `app/utils/media.ts`: display URL for a drive file.
 - `app/composables/useReactions.ts` + `server/api/reactions.get.ts`: reaction counts for every card on a page arrive in one batched request, not one per card. A `ReactionBar` enqueues its post id; the queue flushes once per tick.
 
